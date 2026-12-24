@@ -1,7 +1,7 @@
 """Builds every SVG in assets/. Run: pip install fonttools && python scripts/build_assets.py
 
-Lettering is Routed Gothic (OFL), a revival of the engraved alphabet used on
-classic keycaps. It is converted to outlines, so nothing loads from outside.
+Type is Instrument Sans (OFL), converted to outlines so nothing loads from outside.
+Each image is built four times: desktop and mobile, light and dark.
 """
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -10,235 +10,164 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "assets"
-YELLOW, WHITE, CHARCOAL, ORANGE, INK = "#F9E31E", "#F4F3EF", "#46444B", "#F08330", "#1C1B1E"
-CAPS = {  # face, wall, legend
-    "white": (WHITE, "#C9C7C0", INK),
-    "charcoal": (CHARCOAL, "#2A292D", WHITE),
-    "orange": (ORANGE, "#B85A14", INK),
-    "yellow": (YELLOW, "#C4AF00", INK),
+THEMES = {
+    "light": dict(bg="#ffffff", line="#d1d9e0", wire="#8c959f", ink="#1f2328", soft="#59636e", fill="#f6f8fa", accent="#1b4fbf", on="#ffffff"),
+    "dark": dict(bg="#0d1117", line="#3d444d", wire="#6e7681", ink="#f0f6fc", soft="#9198a1", fill="#151b23", accent="#79a8ff", on="#0d1117"),
 }
 
 
 class Face:
-    def __init__(self, name):
-        self.f = TTFont(ROOT / "scripts/fonts" / f"{name}.ttf")
-        self.cmap, self.gs = self.f.getBestCmap(), self.f.getGlyphSet()
-        self.upm = self.f["head"].unitsPerEm
+    def __init__(self, weight):
+        self.f = TTFont(ROOT / f"scripts/fonts/instrument-sans-latin-{weight}-normal.woff")
+        self.cmap, self.gs, self.upm = self.f.getBestCmap(), self.f.getGlyphSet(), self.f["head"].unitsPerEm
 
-    def width(self, s, size):
-        return sum(self.gs[self.cmap[ord(c)]].width for c in s) * size / self.upm
+    def width(self, s, size, track=0):
+        return sum(self.gs[self.cmap[ord(c)]].width * size / self.upm + track for c in s)
 
-    def text(self, s, x, y, size, fill, weight=0.0, anchor="start"):
+    def text(self, s, x, y, size, fill, anchor="start", track=0):
         k = size / self.upm
-        if anchor != "start":
-            x -= self.width(s, size) / (2 if anchor == "middle" else 1)
+        if anchor == "middle":
+            x -= self.width(s, size, track) / 2
         d = []
         for c in s:
             g = self.gs[self.cmap[ord(c)]]
-            p = SVGPathPen(self.gs, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+            p = SVGPathPen(self.gs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
             g.draw(TransformPen(p, (k, 0, 0, -k, x, y)))
             d.append(p.getCommands())
-            x += g.width * k
-        stroke = f' stroke="{fill}" stroke-width="{weight}" stroke-linejoin="round"' if weight else ""
-        return f'<path d="{"".join(d)}" fill="{fill}"{stroke}/>'
+            x += g.width * k + track + (size * .06 if c == " " and track else 0)
+        return f'<path d="{"".join(d)}" fill="{fill}"/>'
+
+    def wrap(self, s, size, room):
+        lines = [""]
+        for word in s.split():
+            trial = f"{lines[-1]} {word}".strip()
+            if self.width(trial, size) > room:
+                lines.append(word)
+            else:
+                lines[-1] = trial
+        return lines
 
 
-REG, WIDE, NARROW = Face("routed-gothic"), Face("routed-gothic-wide"), Face("routed-gothic-narrow")
+REG, MED, SEMI = Face(400), Face(500), Face(600)
 
 
-def svg(path, w, h, body, title, css=""):
-    style = f"<style>{css}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}.pulse{{display:none}}}}</style>" if css else ""
-    (OUT / path).write_text(
+def save(name, w, h, body, title):
+    (ROOT / "assets" / f"{name}.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img">'
-        f"<title>{escape(title)}</title>{style}{body}</svg>\n")
+        f"<title>{escape(title)}</title>{body}</svg>\n")
 
 
-def cap(x, y, w, h, color, r=7, lip=5):
-    """A keycap from above: wall, then a face set slightly high."""
-    face, wall, _ = CAPS[color]
-    side = lip * 0.8
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{wall}"/>'
-            f'<rect x="{x+side:.1f}" y="{y+lip*.35:.1f}" width="{w-2*side:.1f}" height="{h-lip*1.75:.1f}" rx="{r*.8:.1f}" fill="{face}"/>')
+def frame(w, h, t):
+    return f'<rect x=".75" y=".75" width="{w-1.5}" height="{h-1.5}" rx="8" fill="{t["bg"]}" stroke="{t["line"]}" stroke-width="1.5"/>'
+
+
+def para(s, x, y, size, room, lead, fill, face=REG):
+    lines = face.wrap(s, size, room)
+    return "".join(face.text(l, x, y + i * lead, size, fill) for i, l in enumerate(lines)), y + len(lines) * lead
 
 
 # ---------------------------------------------------------------- header
-ROWS = [
-    [("esc", 1, "orange")] + [(c, 1, "charcoal") for c in "1234567890-="] + [("back", 2, "white"), ("home", 1, "white")],
-    [("tab", 1.5, "white")] + [(c, 1, "charcoal") for c in "QWERTYUIOP[]"] + [("\\", 1.5, "white"), ("pgup", 1, "white")],
-    [("caps", 1.75, "white")] + [(c, 1, "charcoal") for c in "ASDFGHJKL;'"] + [("enter", 2.25, "orange"), ("pgdn", 1, "white")],
-    [("shift", 2.25, "white")] + [(c, 1, "charcoal") for c in "ZXCVBNM,./"] + [("shift", 1.75, "white"), ("up", 1, "orange"), ("end", 1, "white")],
-    [("ctrl", 1.25, "white"), ("opt", 1.25, "white"), ("cmd", 1.25, "white"), ("", 6.25, "charcoal"), ("fn", 1.5, "white"),
-     ("ctrl", 1.5, "white"), ("left", 1, "orange"), ("down", 1, "orange"), ("right", 1, "orange")],
-]
-ARROWS = {"up": 0, "right": 90, "down": 180, "left": 270}
+ROLE = "Full-stack and AI engineer"
+LINE = "I build complete systems in public, then teach how they work."
+# The five steps in arena/docs/ARCHITECTURE.md, "Life of a submission": (label, start, end, accent)
+SPANS = [("Create", 0, .2, 0), ("Claim", .2, .36, 0), ("Execute", .36, .74, 1), ("Judge", .74, .87, 0), ("Save and notify", .87, 1, 0)]
 
 
-def keyboard(u):
-    g, pad = 2.5, 13
-    W, H = 16 * u + 2 * pad, 5 * u + 2 * pad
-    o = [f'<rect x="-3" y="7" width="{W+6}" height="{H+4}" rx="17" fill="#000" opacity=".2"/>'
-         f'<rect width="{W}" height="{H}" rx="14" fill="{WHITE}"/><rect x="{pad-4}" y="{pad-4}" width="{16*u+8}" height="{5*u+8}" rx="8" fill="{INK}"/>']
-    for r, row in enumerate(ROWS):
-        x = pad
-        for name, units, color in row:
-            y, w = pad + r * u, units * u
-            leg = CAPS[color][2]
-            order = "SURAJ".find(name) if len(name) == 1 else -1
-            k = cap(x + g / 2, y + g / 2, w - g, u - g, color, 6, 5)
-            if name in ARROWS:
-                k += f'<path d="M-5 3L0 -4L5 3Z" transform="translate({x+w/2:.1f} {y+u*.44:.1f}) rotate({ARROWS[name]})" fill="{leg}"/>'
-            elif len(name) == 1:
-                k += REG.text(name, x + 11, y + u * .52, u * .42, leg, .9)
-            elif name:
-                k += REG.text(name, x + 9, y + u * .5, u * .27, leg, .4)
-            o.append(f'<g class="k" style="animation-delay:{1+order*.32:.2f}s">{k}</g>' if order >= 0 else k)
-            x += w
-    return "".join(o), W, H
+def trace(x, y, w, t, size, step, bar):
+    b = "".join(f'<path d="M{x+w*f:.1f} {y-8}V{y+step*len(SPANS)-step+bar+8}" stroke="{t["line"]}"/>' for f in (0, .25, .5, .75, 1))
+    for i, (label, a, z, hot) in enumerate(SPANS):
+        yy = y + i * step
+        b += f'<rect x="{x+a*w:.1f}" y="{yy}" width="{(z-a)*w:.1f}" height="{bar}" rx="2" fill="{t["accent"] if hot else t["wire"]}"/>'
+        lw = MED.width(label, size)
+        left = z * w + 10 + lw > w
+        lx = x + a * w - 10 - lw if left else x + z * w + 10
+        ty = yy + bar / 2 + size * .35
+        b += f'<rect x="{lx-4:.1f}" y="{yy-1}" width="{lw+8:.1f}" height="{bar+2}" fill="{t["bg"]}"/>' + MED.text(label, lx, ty, size, t["ink"])
+    return b
 
 
-TYPING = "@keyframes p{0%,5%,100%{transform:none}2%,3.4%{transform:translateY(4px)}}.k{animation:p 9s ease-out infinite}"
+def header(t, suffix):
+    title = f"Suraj Kumar Jha. {ROLE}. {LINE}"
+    b = frame(900, 300, t) + SEMI.text("Suraj Kumar Jha", 38, 104, 52, t["ink"], track=-1.1)
+    b += MED.text(ROLE, 40, 146, 23, t["accent"])
+    b += para(LINE, 40, 194, 21, 350, 30, t["soft"])[0]
+    b += trace(520, 62, 340, t, 16.5, 35, 20)
+    b += REG.text("A code submission moving through Arena,", 520, 254, 15, t["soft"]) + REG.text("one of the systems below. Not to scale.", 520, 274, 15, t["soft"])
+    save(f"intro-{suffix}", 900, 300, b, title)
+    b = frame(400, 390, t) + SEMI.text("Suraj Kumar Jha", 23, 62, 38, t["ink"], track=-.8)
+    b += MED.text(ROLE, 24, 94, 18.5, t["accent"])
+    b += para(LINE, 24, 128, 17, 340, 25, t["soft"])[0]
+    b += trace(24, 188, 352, t, 15, 29, 17)
+    b += REG.text("A code submission moving through Arena,", 24, 348, 14, t["soft"]) + REG.text("one of the systems below. Not to scale.", 24, 367, 14, t["soft"])
+    save(f"intro-mobile-{suffix}", 400, 390, b, title)
 
 
-def header():
-    board, W, H = keyboard(46)
-    lines = ["I rebuild famous", "software to show", "how it works."]
-    # Same angle he holds it at in the avatar.
-    body = f'<clipPath id="c"><rect width="900" height="400" rx="14"/></clipPath><g clip-path="url(#c)"><rect width="900" height="400" fill="{YELLOW}"/>'
-    body += f'<g transform="translate(738 212) rotate(-58) scale(.76) translate({-W/2} {-H/2})">{board}</g>'
-    body += REG.text("Suraj Kumar Jha", 44, 70, 27, INK, 1)
-    for i, l in enumerate(lines):
-        body += REG.text(l, 42, 196 + i * 68, 67, INK, 4.2)
-    svg("header.svg", 900, 400, body + "</g>", "Suraj Kumar Jha. I rebuild famous software to show how it works.", TYPING)
-
-    body = f'<clipPath id="c"><rect width="400" height="430" rx="12"/></clipPath><g clip-path="url(#c)"><rect width="400" height="430" fill="{YELLOW}"/>'
-    body += f'<g transform="translate(236 345) rotate(-14) scale(.78) translate({-W/2} {-H/2})">{board}</g>'
-    body += REG.text("Suraj Kumar Jha", 24, 42, 19, INK, .7)
-    for i, l in enumerate(lines):
-        body += REG.text(l, 23, 100 + i * 45, 43, INK, 2.8)
-    svg("header-mobile.svg", 400, 430, body + "</g>", "Suraj Kumar Jha. I rebuild famous software to show how it works.", TYPING)
+# ---------------------------------------------------------------- systems
+# Six cells: top row left to right, then bottom row left to right. The accent cell is the hard part.
+SYSTEMS = {
+    "arena": ("Arena", "Remote code execution engine that runs untrusted code in locked-down containers.",
+              ["API", "Queue", "Worker", "Verdict", None, "Sandbox"], 5, "loop"),
+    "vidflow": ("Vidflow", "Video pipeline that turns one upload into adaptive streaming.",
+                ["Upload", "Probe", "Transcode", "Player", "CDN", "Package"], 2, "snake"),
+    "binary": ("Binary", "Self-hosted AI agents that use real computers, with a person approving risky steps.",
+               ["Web, mobile", "Agent", "Approval", "Sandbox", "Browser", "Computer"], 2, "fan"),
+    "payments": ("Payments", "Spring Boot microservices that move money through a double-entry ledger.",
+                 ["Gateway", "Transfers", "Wallets", "Email", "Kafka", "Outbox"], 1, "snake"),
+}
 
 
-# ---------------------------------------------------------------- keys
-KEYS = [  # file, width %, colour, legend, repo
-    [("chatgpt", 30, "orange", "ChatGPT", "chai-gpt-build"), ("v0", 32, "charcoal", "v0", "chai0-clone-build"), ("perplexity", 38, "charcoal", "Perplexity", "perplexity-clone")],
-    [("postman", 36, "white", "Postman", "postman-clone"), ("leetcode", 34, "charcoal", "LeetCode", "leetlab"), ("discord", 30, "charcoal", "Discord", "discord")],
-    [("notebooklm", 38, "charcoal", "NotebookLM", "chaibook-llm"), ("lovable", 32, "charcoal", "Lovable", "spring-boot-lovable-clone"), ("elevenlabs", 30, "orange", "ElevenLabs", "elevenlabs-clone")],
-    [("web-ide", 30, "white", "Web IDE", "vibecode-playground"), ("pr-reviewer", 34, "charcoal", "PR reviewer", "chaicode-pr-reviewer"), ("google-photos", 36, "white", "Google Photos", "google-photos-springboot-clone")],
-]
+def head(x, y, d, t):
+    dx, dy = {"r": (1, 0), "l": (-1, 0), "d": (0, 1), "u": (0, -1)}[d]
+    p = [(x - 7*dx - 4*dy, y - 7*dy - 4*dx), (x, y), (x - 7*dx + 4*dy, y - 7*dy + 4*dx)]
+    return f'<path d="M{p[0][0]} {p[0][1]}L{p[1][0]} {p[1][1]}L{p[2][0]} {p[2][1]}Z" fill="{t["wire"]}"/>'
 
 
-def fit(face, s, size, room):
-    return min(size, size * room / face.width(s, size))
+def schematic(cells, hot, kind, t, x0, y0, cw, ch, gx, gy, size):
+    X = [x0 + i * (cw + gx) for i in range(3)]
+    Y = [y0, y0 + ch + gy]
+    mid = [v + cw / 2 for v in X]
+    top, bot = Y[0] + ch / 2, Y[1] + ch / 2
+    w, h = [], ""
+    for i in (0, 1):
+        w.append(f"M{X[i]+cw} {top}H{X[i+1]-1}"); h += head(X[i+1], top, "r", t)
+    if kind == "fan":
+        m = Y[0] + ch + gy / 2
+        w.append(f"M{mid[2]} {Y[0]+ch}V{Y[1]-1}M{mid[2]} {m}H{mid[0]}V{Y[1]-1}M{mid[1]} {m}V{Y[1]-1}")
+        h += "".join(head(v, Y[1], "d", t) for v in mid)
+    else:
+        w.append(f"M{mid[2]} {Y[0]+ch}V{Y[1]-1}"); h += head(mid[2], Y[1], "d", t)
+        if kind == "loop":
+            w.append(f"M{X[2]} {bot}H{X[0]+cw+1}M{mid[0]} {Y[1]}V{Y[0]+ch+1}")
+            h += head(X[0] + cw, bot, "l", t) + head(mid[0], Y[0] + ch, "u", t)
+        else:
+            w.append(f"M{X[2]} {bot}H{X[1]+cw+1}M{X[1]} {bot}H{X[0]+cw+1}")
+            h += head(X[1] + cw, bot, "l", t) + head(X[0] + cw, bot, "l", t)
+    b = f'<path d="{"".join(w)}" fill="none" stroke="{t["wire"]}" stroke-width="1.5"/>{h}'
+    for i, c in enumerate(cells):
+        if c:
+            on = i == hot
+            x, y = X[i % 3], Y[i // 3]
+            b += f'<rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="4" fill="{t["accent"] if on else t["fill"]}" stroke="{t["accent"] if on else t["line"]}" stroke-width="1.5"/>'
+            b += MED.text(c, x + cw / 2, y + ch / 2 + size * .35, size, t["on"] if on else t["ink"], "middle")
+    return b
 
 
-def keys():
-    for row in KEYS:
-        for name, pct, color, legend, repo in row:
-            w, leg = pct * 10, CAPS[color][2]
-            b = cap(5, 5, w - 10, 160, color, 20, 17)
-            b += REG.text(legend, 40, 70, fit(REG, legend, 43, w - 76), leg, 1.9)
-            b += REG.text(repo, 40, 116, fit(REG, repo, 25, w - 76), leg, .5)
-            svg(f"keys/{name}.svg", w, 170, b, f"{legend}, rebuilt in {repo}")
-            b = cap(4, 4, w - 8, 192, color, 24, 20)
-            words = legend.split()
-            size = min(fit(REG, t, 60, w - 72) for t in words)
-            for i, t in enumerate(words):
-                b += REG.text(t, 36, 78 + i * 62, size, leg, 2.6)
-            svg(f"keys/{name}-mobile.svg", w, 200, b, f"{legend}, rebuilt in {repo}")
-    b = cap(5, 5, 990, 116, "yellow", 20, 15) + REG.text("Every repository", 500, 72, 40, INK, 1.8, "middle")
-    svg("keys/all.svg", 1000, 126, b, "Every repository")
-    b = cap(4, 4, 992, 162, "yellow", 24, 20) + REG.text("Every repository", 500, 100, 62, INK, 2.8, "middle")
-    svg("keys/all-mobile.svg", 1000, 170, b, "Every repository")
-
-
-# ---------------------------------------------------------------- diagrams
-PULSE = "@keyframes f{from{stroke-dashoffset:104}to{stroke-dashoffset:0}}.pulse{animation:f 5s linear infinite}"
-
-
-def diagram(name, w, h, nodes, wires, notes, title, ts, ss):
-    b = f'<rect width="{w}" height="{h}" rx="14" fill="{INK}"/><rect x="1" y="1" width="{w-2}" height="{h-2}" rx="13" fill="none" stroke="{CHARCOAL}" stroke-width="2"/>'
-    for d, live in wires:
-        b += f'<path d="{d}" fill="none" stroke="#7A7780" stroke-width="3" stroke-linejoin="round"/>'
-        if live:
-            b += f'<path class="pulse" d="{d}" pathLength="100" fill="none" stroke="{YELLOW}" stroke-width="5" stroke-linecap="round" stroke-dasharray="4 100"/>'
-    for x, y, nw, nh, color, t, s in nodes:
-        leg = CAPS[color][2]
-        b += cap(x, y, nw, nh, color, 10, 8)
-        mid = x + nw / 2
-        cy = y + (nh - 10) / 2 + 2
-        b += REG.text(t, mid, cy + (ts * .33 if not s else -1), fit(REG, t, ts, nw - 26), leg, .9, "middle")
-        if s:
-            b += REG.text(s, mid, cy + ss + 3, fit(REG, s, ss, nw - 22), leg, .3, "middle")
-    for x, y, t, a in notes:
-        b += REG.text(t, x, y, ss + 1, WHITE, .4, a)
-    svg(f"{name}.svg", w, h, b, title, PULSE)
-
-
-def diagrams():
-    A = "Arena: a client calls the API, the API queues the job in Redis, a worker runs it in a locked-down container, and the verdict streams back."
-    X = [25 + i * 176 for i in range(5)]
-    diagram("arena", 900, 270, [
-        (X[0], 40, 146, 88, "white", "Client", "Judge0 calls"), (X[1], 40, 146, 88, "charcoal", "API", "Hono"),
-        (X[2], 40, 146, 88, "charcoal", "Queue", "BullMQ, Redis"), (X[3], 40, 146, 88, "charcoal", "Workers", "run in parallel"),
-        (X[4], 40, 146, 88, "orange", "Sandbox", "one per job")],
-        [(f"M{X[0]+146} 84H{X[4]}", True), (f"M{X[4]+73} 128V200H{X[0]+73}V128", True)],
-        [(486, 190, "verdict streams back live", "middle"), (875, 243, "No network, read-only, non-root, no capabilities", "end")], A, 25, 18)
-    diagram("arena-mobile", 400, 480, [
-        (30, 24, 150, 72, "white", "Client", "Judge0 calls"), (220, 24, 150, 72, "charcoal", "API", "Hono"),
-        (220, 142, 150, 72, "charcoal", "Queue", "BullMQ, Redis"), (220, 260, 150, 72, "charcoal", "Workers", "run in parallel"),
-        (30, 260, 150, 72, "orange", "Sandbox", "one per job")],
-        [("M180 60H295V296H180", True), ("M105 260V96", True)],
-        [(120, 168, "verdict", "start"), (120, 190, "streams", "start"), (120, 212, "back live", "start"), (30, 384, "Every sandbox has no network,", "start"), (30, 410, "a read-only disk, a non-root user", "start"), (30, 436, "and no capabilities.", "start")], A, 22, 16)
-
-    V = "Vidflow: uploads go straight to storage, then probe, parallel transcodes and packaging produce HLS for the player, with thumbnails and webhooks on the side."
-    X = [22 + i * 146.4 for i in range(6)]
-    n = lambda i, y, c, t, s=None: (round(X[i], 1), y, 124, 82, c, t, s)
-    diagram("vidflow", 900, 300, [
-        n(0, 40, "white", "Browser", "uploads"), n(1, 40, "charcoal", "API", "Hono"), n(2, 40, "charcoal", "Probe", "ffprobe"),
-        n(3, 40, "orange", "Transcode", "240p to 1080p"), n(4, 40, "charcoal", "Package", "HLS"), n(5, 40, "white", "Player", "from the CDN"),
-        n(0, 186, "charcoal", "Storage", "R2 or S3"), n(3, 186, "charcoal", "Thumbnails", "scrub preview"), n(4, 186, "charcoal", "Webhooks", "signed")],
-        [(f"M{X[0]+124} 81H{X[5]}", True), (f"M{X[0]+62} 122V186", True), (f"M{X[2]+62} 122V227H{X[3]}", True), (f"M{X[4]+62} 122V186", False)],
-        [(X[0] + 76, 160, "file parts, direct", "start")], V, 23, 17)
-    diagram("vidflow-mobile", 400, 560, [
-        (30, 24, 150, 72, "white", "Browser", "uploads"), (220, 24, 150, 72, "charcoal", "Storage", "R2 or S3"),
-        (30, 132, 150, 72, "charcoal", "API", "Hono"), (30, 240, 150, 72, "charcoal", "Probe", "ffprobe"), (220, 240, 150, 72, "charcoal", "Thumbnails", "scrub preview"),
-        (30, 348, 150, 72, "orange", "Transcode", "240p to 1080p"), (30, 456, 150, 72, "charcoal", "Package", "HLS"),
-        (220, 456, 150, 72, "white", "Player", "from the CDN"), (220, 348, 150, 72, "charcoal", "Webhooks", "signed")],
-        [("M105 96V492H220", True), ("M180 60H220", True), ("M180 276H220", True), ("M180 480H200V384H220", False)],
-        [(220, 122, "file parts, direct", "start")], V, 22, 16)
-
-    B = "Binary: the web and phone apps talk to a character, which must get your approval before it uses a sandbox, browser, cloud desktop or your computer."
-    tgt = ["Cloud sandbox", "Browser", "Cloud desktop", "Your computer"]
-    diagram("binary", 900, 310, [
-        (25, 56, 150, 76, "white", "Web app", None), (25, 176, 150, 76, "white", "Phone app", None),
-        (235, 106, 190, 96, "charcoal", "Character", "model, memory, tools"), (480, 106, 165, 96, "orange", "You approve", "risky steps wait")]
-        + [(705, 22 + i * 68, 170, 60, "charcoal", t, None) for i, t in enumerate(tgt)],
-        [("M175 94H205V214H175", False), ("M205 154H675", True)] + [(f"M675 154V{52+i*68}H705", False) for i in range(4)],
-        [], B, 24, 17)
-    diagram("binary-mobile", 400, 500, [
-        (30, 24, 150, 62, "white", "Web app", None), (220, 24, 150, 62, "white", "Phone app", None),
-        (85, 132, 230, 78, "charcoal", "Character", "model, memory, tools"), (85, 250, 230, 78, "orange", "You approve", "risky steps wait"),
-        (30, 372, 160, 50, "charcoal", tgt[0], None), (210, 372, 160, 50, "charcoal", tgt[1], None),
-        (30, 430, 160, 50, "charcoal", tgt[2], None), (210, 430, 160, 50, "charcoal", tgt[3], None)],
-        [("M105 86V109H295V86", False), ("M200 109V455", True), ("M190 397H210M190 455H210", False)], [], B, 22, 16)
-
-    P = "Payments: the gateway calls the transfer saga, which holds and captures money in the wallet ledger, then events go through Kafka to email. A failed step releases the hold."
-    X = [25 + i * 176 for i in range(5)]
-    diagram("payments", 900, 250, [
-        (X[0], 40, 146, 88, "white", "Gateway", "JWT, rate limits"), (X[1], 40, 146, 88, "orange", "Transfers", "saga"),
-        (X[2], 40, 146, 88, "charcoal", "Wallets", "double entry"), (X[3], 40, 146, 88, "charcoal", "Kafka", "via an outbox"),
-        (X[4], 40, 146, 88, "charcoal", "Emails", "sent once")],
-        [(f"M{X[0]+146} 84H{X[4]}", True), (f"M{X[2]+73} 128V186H{X[1]+73}V128", False)],
-        [(362, 218, "if a step fails, the hold is released", "middle")], P, 25, 18)
-    diagram("payments-mobile", 400, 420, [
-        (30, 24, 150, 72, "white", "Gateway", "JWT, rate limits"), (220, 24, 150, 72, "orange", "Transfers", "saga"),
-        (220, 176, 150, 72, "charcoal", "Wallets", "double entry"), (30, 176, 150, 72, "charcoal", "Kafka", "via an outbox"),
-        (30, 318, 150, 72, "charcoal", "Emails", "sent once")],
-        [("M180 60H270V212H105V318", True), ("M330 176V96", False)],
-        [(204, 128, "failed step", "end"), (204, 150, "frees the hold", "end")], P, 22, 16)
+def systems(t, suffix):
+    for name, (title, desc, cells, hot, kind) in SYSTEMS.items():
+        alt = f"{title}. {desc}"
+        b = frame(900, 204, t) + SEMI.text(title, 32, 66, 33, t["ink"], track=-.5)
+        b += para(desc, 32, 102, 19.5, 320, 28, t["soft"])[0]
+        b += schematic(cells, hot, kind, t, 402, 36, 134, 48, 32, 36, 17.5)
+        save(f"{name}-{suffix}", 900, 204, b, alt)
+        body, y = para(desc, 24, 82, 17, 350, 24, t["soft"])
+        b = SEMI.text(title, 24, 50, 28, t["ink"], track=-.4) + body
+        b += schematic(cells, hot, kind, t, 24, y + 4, 103, 42, 21.5, 32, 15)
+        h = round(y + 4 + 42 * 2 + 32 + 24)
+        save(f"{name}-mobile-{suffix}", 400, h, frame(400, h, t) + b, alt)
 
 
 if __name__ == "__main__":
-    (OUT / "keys").mkdir(parents=True, exist_ok=True)
-    header(); keys(); diagrams()
+    (ROOT / "assets").mkdir(exist_ok=True)
+    for suffix, theme in THEMES.items():
+        header(theme, suffix)
+        systems(theme, suffix)
