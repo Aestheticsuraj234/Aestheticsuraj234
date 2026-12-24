@@ -1,98 +1,36 @@
+Hi ![](https://user-images.githubusercontent.com/18350557/176309783-0785949b-9127-417c-8b55-ab5a4333674e.gif) My name is Suraj Kumar Jha
+========================================================================================================================================
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 767px)" srcset="assets/banner-mobile.svg">
-    <img
-      src="assets/banner.svg"
-      width="100%"
-      alt="Suraj Kumar Jha — Full-stack developer, AI engineer and educator."
-    >
-  </picture>
+Software Engineer, AI Engineer & Educator at ChaiCode
+-----------------------------------------------------
+
+I'm a software engineer, educator, and indie hacker who loves building products and exploring new technologies. Currently working at ChaiCode, teaching developers and helping them become better engineers. I'm passionate about AI, full-stack development, developer tools, and turning ideas into real-world products. I enjoy learning how things work under the hood, experimenting with emerging technologies, and sharing my knowledge with the developer community.
+
+* 🌍  I'm based in India
+* 🖥️  See my portfolio at [MyPortfolio](http://surajkumarjha.me)
+* ✉️  You can contact me at [codesnippet003@gmail.com](mailto:codesnippet003@gmail.com)
+* 🚀  I'm currently working on [AI-powered applications and developer tools](http://chaicode.com)
+* 🧠  I'm currently learning Everything
+* 👥  I'm looking to collaborate on Open-source projects, AI tools & interesting developer products
+* 💬  Ask me about Building, teaching, and sharing everything I learn.
+
+<p align="left">
+<a href="https://spring.io/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/spring-boot-colored.svg" alt="Spring Boot" title="Spring Boot" width="36" height="36" /></a><a href="https://git-scm.com/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/git-colored.svg" alt="Git" title="Git" width="36" height="36" /></a><a href="https://go.dev/doc/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/go-colored.svg" alt="Go" title="Go" width="36" height="36" /></a><a href="https://www.oracle.com/java/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/java-colored.svg" alt="Java" title="Java" width="36" height="36" /></a><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/javascript-colored.svg" alt="JavaScript" title="JavaScript" width="36" height="36" /></a><a href="https://www.python.org/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/python-colored.svg" alt="Python" title="Python" width="36" height="36" /></a><a href="https://developer.apple.com/swift/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/swift-colored.svg" alt="Swift" title="Swift" width="36" height="36" /></a><a href="https://www.typescriptlang.org/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/typescript-colored.svg" alt="TypeScript" title="TypeScript" width="36" height="36" /></a><a href="https://nextjs.org/docs" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/nextjs-colored-dark.svg" alt="NextJs" title="NextJs" width="36" height="36" /></a><a href="https://tailwindcss.com/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/tailwindcss-colored.svg" alt="TailwindCSS" title="TailwindCSS" width="36" height="36" /></a><a href="https://vitejs.dev/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/vite-colored.svg" alt="Vite" title="Vite" width="36" height="36" /></a><a href="https://ui.shadcn.com/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/shadcnui-colored-dark.svg" alt="Shadcn/ui" title="Shadcn/ui" width="36" height="36" /></a><a href="https://expressjs.com/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/express-colored-dark.svg" alt="Express" title="Express" width="36" height="36" /></a><a href="https://www.postgresql.org/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/postgresql-colored.svg" alt="PostgreSQL" title="PostgreSQL" width="36" height="36" /></a><a href="https://cloud.google.com/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/googlecloud-colored.svg" alt="Google Cloud" title="Google Cloud" width="36" height="36" /></a><a href="https://apple.com" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/macos-colored-dark.svg" alt="MacOS" title="MacOS" width="36" height="36" /></a><a href="https://www.linux.org" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/linux-colored.svg" alt="Linux" title="Linux" width="36" height="36" /></a><a href="https://www.docker.com/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/docker-colored.svg" alt="Docker" title="Docker" width="36" height="36" /></a><a href="https://kubernetes.io/" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/skills/kubernetes-colored.svg" alt="Kubernetes" title="Kubernetes" width="36" height="36" /></a>
 </p>
 
-<h2 align="center">About Me</h2>
+### Socials
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/about-mobile-dark.svg">
-    <source media="(max-width: 767px)" srcset="assets/about-mobile-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/about-dark.svg">
-    <img
-      src="assets/about-light.svg"
-      width="100%"
-      alt="About Suraj Kumar Jha"
-    >
-  </picture>
-</p>
+<p align="left"> <a href="https://www.github.com/aestheticsuraj234" target="_blank" rel="noreferrer"> <picture> <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/github-dark.svg" /> <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/github.svg" /> <img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/github.svg" width="32" height="32" alt="GitHub" title="GitHub" /> </picture> </a> <a href="https://www.x.com/surajtwt_" target="_blank" rel="noreferrer"> <picture> <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/twitter-dark.svg" /> <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/twitter.svg" /> <img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/twitter.svg" width="32" height="32" alt="Twitter" title="Twitter" /> </picture> </a> <a href="https://www.linkedin.com/in/suraj-kumar-jha-875744250/" target="_blank" rel="noreferrer"> <picture> <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/linkedin-dark.svg" /> <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/linkedin.svg" /> <img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/linkedin.svg" width="32" height="32" alt="LinkedIn" title="LinkedIn" /> </picture> </a> <a href="https://www.youtube.com/@codebysuraj" target="_blank" rel="noreferrer"> <picture> <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/youtube-dark.svg" /> <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/youtube.svg" /> <img src="https://raw.githubusercontent.com/danielcranney/readme-generator/main/public/icons/socials/youtube.svg" width="32" height="32" alt="YouTube" title="YouTube" /> </picture> </a></p>
+<a href="https://www.github.com/aestheticsuraj234" target="_blank" rel="noreferrer"><img
+src="https://img.shields.io/github/followers/aestheticsuraj234?logo=github&style=for-the-badge&color=0891b2&labelColor=1c1917" /></a>
+### Badges
 
-<h2 align="center">Connect With Me</h2>
+<b>My GitHub Stats</b>
 
-<p align="center">
-  <a href="https://www.linkedin.com/in/suraj-kumar-jha-875744250">
-    <img src="assets/badge-linkedin.svg" height="26" alt="LinkedIn">
-  </a>
-  <a href="https://youtube.com/@codebysuraj">
-    <img src="assets/badge-youtube.svg" height="26" alt="YouTube">
-  </a>
-  <a href="https://www.instagram.com/suraj.jha.insta_/">
-    <img src="assets/badge-instagram.svg" height="26" alt="Instagram">
-  </a>
-</p>
+<a href="http://www.github.com/aestheticsuraj234"><img src="https://github-readme-stats.vercel.app/api?username=aestheticsuraj234&show_icons=true&hide=&count_private=true&title_color=0891b2&text_color=ffffff&icon_color=0891b2&bg_color=1c1917&hide_border=true&show_icons=true" alt="aestheticsuraj234's GitHub stats" /></a>
 
-<h2 align="center">Tech Stack</h2>
+<a href="http://www.github.com/aestheticsuraj234"><img src="https://github-readme-streak-stats.herokuapp.com/?user=aestheticsuraj234&stroke=ffffff&background=1c1917&ring=0891b2&fire=0891b2&currStreakNum=ffffff&currStreakLabel=0891b2&sideNums=ffffff&sideLabels=ffffff&dates=ffffff&hide_border=true" /></a>
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/stack-mobile-dark.svg">
-    <source media="(max-width: 767px)" srcset="assets/stack-mobile-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg">
-    <img
-      src="assets/stack-light.svg"
-      width="100%"
-      alt="Technologies and tools used by Suraj"
-    >
-  </picture>
-</p>
+<b>Top Repositories</b>
 
-<h2 align="center">GitHub Analytics</h2>
-
-<p align="center">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/streak-mobile-dark.svg">
-    <source media="(max-width: 767px)" srcset="assets/streak-mobile-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/streak-dark.svg">
-    <img
-      src="assets/streak-light.svg"
-      width="100%"
-      alt="GitHub contribution streak statistics"
-    >
-  </picture>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/analytics-mobile-dark.svg">
-    <source media="(max-width: 767px)" srcset="assets/analytics-mobile-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/analytics-dark.svg">
-    <img
-      src="assets/analytics-light.svg"
-      width="100%"
-      alt="GitHub contribution and repository analytics"
-    >
-  </picture>
-</p>
-
-<h2 align="center">GitHub Trophies</h2>
-
-<p align="center">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/trophies-mobile-dark.svg">
-    <source media="(max-width: 767px)" srcset="assets/trophies-mobile-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/trophies-dark.svg">
-    <img
-      src="assets/trophies-light.svg"
-      width="100%"
-      alt="GitHub achievements and trophies"
-    >
-  </picture>
-</p>
+<div width="100%" align="center"></div><br /><br /><br /><br /><br /><br /><br />
