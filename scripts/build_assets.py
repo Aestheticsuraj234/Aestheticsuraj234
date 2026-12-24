@@ -91,10 +91,10 @@ def header(t, suffix):
 def figures():
     c, l = STATS["current"], STATS["longest"]
     return [
-        ("Current streak", plural(c["days"]), f"since {day(c['start'], True)}" if c["start"] else "starts with the next commit"),
-        ("Longest streak", plural(l["days"]), f"{day(l['start'], True)} to {day(l['end'], True)}" if l["start"] else ""),
         ("Contributions", f"{STATS['year']:,}", "in the last year"),
         ("Stars earned", f"{STATS['stars']:,}", "across public repositories"),
+        ("Longest streak", plural(l["days"]), f"{day(l['start'], True)} to {day(l['end'], True)}" if l["start"] else ""),
+        ("Current streak", plural(c["days"]), f"since {day(c['start'], True)}" if c["start"] else "starts with the next commit"),
         ("Followers", f"{STATS['followers']:,}", "on GitHub"),
         ("Public repositories", f"{STATS['repos']:,}", "not counting forks"),
     ]
@@ -164,7 +164,7 @@ def languages(t, suffix):
     rows = top + ([["Other", total - sum(n for _, n in top)]] if len(STATS["languages"]) > 5 else [])
 
     def draw(w, x0, ts, ls, lx, rh, bar):
-        h = round(x0 + ts + 26 + len(rows) * rh + x0 - 14)
+        h = round(x0 + ts + 26 + len(rows) * rh + x0 - 30)
         b = frame(w, h, t) + SEMI.text("Languages", x0, x0 + ts * .5, ts, t["ink"])
         s = "by main language of each repository"
         if w > 500:
