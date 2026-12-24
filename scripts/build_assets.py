@@ -3,6 +3,8 @@
 Type is Instrument Sans (OFL), converted to outlines so nothing loads from outside.
 Each image is built four times: desktop and mobile, light and dark.
 """
+import json
+import re
 from pathlib import Path
 from xml.sax.saxutils import escape
 from fontTools.ttLib import TTFont
@@ -37,16 +39,6 @@ class Face:
             x += g.width * k + track + (size * .06 if c == " " and track else 0)
         return f'<path d="{"".join(d)}" fill="{fill}"/>'
 
-    def wrap(self, s, size, room):
-        lines = [""]
-        for word in s.split():
-            trial = f"{lines[-1]} {word}".strip()
-            if self.width(trial, size) > room:
-                lines.append(word)
-            else:
-                lines[-1] = trial
-        return lines
-
 
 REG, MED, SEMI = Face(400), Face(500), Face(600)
 
@@ -61,113 +53,226 @@ def frame(w, h, t):
     return f'<rect x=".75" y=".75" width="{w-1.5}" height="{h-1.5}" rx="8" fill="{t["bg"]}" stroke="{t["line"]}" stroke-width="1.5"/>'
 
 
-def para(s, x, y, size, room, lead, fill, face=REG):
-    lines = face.wrap(s, size, room)
-    return "".join(face.text(l, x, y + i * lead, size, fill) for i, l in enumerate(lines)), y + len(lines) * lead
+# One hue per figure: (tile, number) for light, then dark.
+TILES = [
+    (("#e8efff", "#1f4fd1"), ("#13224a", "#8fb2ff")), (("#fff3d1", "#8a5a00"), ("#3a2c08", "#ffcf5c")),
+    (("#ffe9de", "#b93a0c"), ("#431d0e", "#ff9d73")), (("#fde6f1", "#b01e68"), ("#421430", "#ff8fc4")),
+    (("#efe8ff", "#6236c9"), ("#291a4f", "#c0a3ff")), (("#dcf5ea", "#0c6e4b"), ("#0b3527", "#5fdba8")),
+]
+YEAR = {"light": ["#2f6bff", "#7a3ff2", "#d6338a", "#f0701a"], "dark": ["#5b8cff", "#9d74ff", "#f061ad", "#ff9447"]}
+# GitHub's own language colours.
+LANG = {"TypeScript": "#3178c6", "JavaScript": "#f1e05a", "Java": "#b07219", "HTML": "#e34c26", "CSS": "#663399", "Python": "#3572a5",
+        "Jupyter Notebook": "#da5b0b", "SCSS": "#c6538c", "C#": "#178600", "Rust": "#dea584", "Shell": "#89e051", "Go": "#00add8", "Kotlin": "#a97bff"}
+BRAND = {"Java": "#e76f00"}  # the OpenJDK mark is plain black
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+STATS = json.loads((ROOT / "scripts/stats.json").read_text())
+ICONS = json.loads((ROOT / "scripts/icons.json").read_text())
+STACK = [
+    ("Languages", ["TypeScript", "JavaScript", "Java"]),
+    ("Frontend", ["React", "Next.js", "Tailwind CSS", "Expo"]),
+    ("Backend", ["Node.js", "Spring Boot", "Express", "Hono"]),
+    ("Data", ["PostgreSQL", "MongoDB", "Redis", "Kafka", "Prisma"]),
+    ("AI", ["LangChain", "LangGraph", "Vercel AI SDK", "MCP"]),
+    ("Operations", ["Docker", "Prometheus", "Grafana", "GitHub Actions"]),
+]
+ICON_NAMES = {"Java": "OpenJDK", "Kafka": "Apache Kafka", "Vercel AI SDK": "Vercel", "MCP": "Model Context Protocol"}
 
 
-# ---------------------------------------------------------------- header
-ROLE = "Full-stack and AI engineer"
-LINE = "I build complete systems in public, then teach how they work."
-# The five steps in arena/docs/ARCHITECTURE.md, "Life of a submission": (label, start, end, accent)
-SPANS = [("Create", 0, .2, 0), ("Claim", .2, .36, 0), ("Execute", .36, .74, 1), ("Judge", .74, .87, 0), ("Save and notify", .87, 1, 0)]
+def day(iso, year=False):
+    y, m, d = iso.split("-")
+    return f"{int(d)} {MONTHS[int(m)-1]}" + (f" {y}" if year else "")
 
 
-def trace(x, y, w, t, size, step, bar):
-    b = "".join(f'<path d="M{x+w*f:.1f} {y-8}V{y+step*len(SPANS)-step+bar+8}" stroke="{t["line"]}"/>' for f in (0, .25, .5, .75, 1))
-    for i, (label, a, z, hot) in enumerate(SPANS):
-        yy = y + i * step
-        b += f'<rect x="{x+a*w:.1f}" y="{yy}" width="{(z-a)*w:.1f}" height="{bar}" rx="2" fill="{t["accent"] if hot else t["wire"]}"/>'
-        lw = MED.width(label, size)
-        left = z * w + 10 + lw > w
-        lx = x + a * w - 10 - lw if left else x + z * w + 10
-        ty = yy + bar / 2 + size * .35
-        b += f'<rect x="{lx-4:.1f}" y="{yy-1}" width="{lw+8:.1f}" height="{bar+2}" fill="{t["bg"]}"/>' + MED.text(label, lx, ty, size, t["ink"])
+def rgb(c):
+    return [int(c[i:i+2], 16) for i in (1, 3, 5)]
+
+
+def blend(stops, f):
+    k = min(int(f * (len(stops) - 1)), len(stops) - 2)
+    f = f * (len(stops) - 1) - k
+    return "#" + "".join(f"{round(a+(b-a)*f):02x}" for a, b in zip(rgb(stops[k]), rgb(stops[k+1])))
+
+
+def on(c):
+    """Black or white, whichever reads better on colour c."""
+    r, g, b = [(v / 255) ** 2.2 for v in rgb(c)]
+    return "#ffffff" if .2126 * r + .7152 * g + .0722 * b < .36 else "#1f2328"
+
+
+def stripe(w, y, h):
+    """Language mix of the public repositories, as one bar."""
+    total, x, b = sum(n for _, n in STATS["languages"]), 0, ""
+    for name, n in STATS["languages"]:
+        b += f'<rect x="{x:.1f}" y="{y}" width="{n/total*w+.5:.1f}" height="{h}" fill="{LANG.get(name, "#8b949e")}"/>'
+        x += n / total * w
     return b
+
+
+def banner(w, h, bar, body):
+    return f'<clipPath id="c"><rect width="{w}" height="{h}" rx="8"/></clipPath><g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="#2342c4"/>{stripe(w, h-bar, bar)}{body}</g>'
+
+
+def plural(n):
+    return f"{n:,} day" + ("" if n == 1 else "s")
 
 
 def header(t, suffix):
-    title = f"Suraj Kumar Jha. {ROLE}. {LINE}"
-    b = frame(900, 300, t) + SEMI.text("Suraj Kumar Jha", 38, 104, 52, t["ink"], track=-1.1)
-    b += MED.text(ROLE, 40, 146, 23, t["accent"])
-    b += para(LINE, 40, 194, 21, 350, 30, t["soft"])[0]
-    b += trace(520, 62, 340, t, 16.5, 35, 20)
-    b += REG.text("A code submission moving through Arena,", 520, 254, 15, t["soft"]) + REG.text("one of the systems below. Not to scale.", 520, 274, 15, t["soft"])
-    save(f"intro-{suffix}", 900, 300, b, title)
-    b = frame(400, 390, t) + SEMI.text("Suraj Kumar Jha", 23, 62, 38, t["ink"], track=-.8)
-    b += MED.text(ROLE, 24, 94, 18.5, t["accent"])
-    b += para(LINE, 24, 128, 17, 340, 25, t["soft"])[0]
-    b += trace(24, 188, 352, t, 15, 29, 17)
-    b += REG.text("A code submission moving through Arena,", 24, 348, 14, t["soft"]) + REG.text("one of the systems below. Not to scale.", 24, 367, 14, t["soft"])
-    save(f"intro-mobile-{suffix}", 400, 390, b, title)
+    title = "Suraj Kumar Jha. Full-stack and AI engineer. I build in public and teach what I learn."
+    b = SEMI.text("Suraj Kumar Jha", 34, 92, 58, "#ffffff", track=-1.2)
+    b += MED.text("Full-stack and AI engineer", 36, 136, 24, "#ffd84d")
+    b += REG.text("I build in public and teach what I learn.", 36, 172, 21, "#dfe6ff")
+    save(f"name-{suffix}", 900, 220, banner(900, 220, 12, b), title)
+    b = SEMI.text("Suraj Kumar Jha", 23, 62, 40, "#ffffff", track=-.8)
+    b += MED.text("Full-stack and AI engineer", 24, 95, 19, "#ffd84d")
+    b += REG.text("I build in public and teach what I learn.", 24, 124, 17, "#dfe6ff")
+    save(f"name-mobile-{suffix}", 400, 158, banner(400, 158, 9, b), title)
 
 
-# ---------------------------------------------------------------- systems
-# Six cells: top row left to right, then bottom row left to right. The accent cell is the hard part.
-SYSTEMS = {
-    "arena": ("Arena", "Remote code execution engine that runs untrusted code in locked-down containers.",
-              ["API", "Queue", "Worker", "Verdict", None, "Sandbox"], 5, "loop"),
-    "vidflow": ("Vidflow", "Video pipeline that turns one upload into adaptive streaming.",
-                ["Upload", "Probe", "Transcode", "Player", "CDN", "Package"], 2, "snake"),
-    "binary": ("Binary", "Self-hosted AI agents that use real computers, with a person approving risky steps.",
-               ["Web, mobile", "Agent", "Approval", "Sandbox", "Browser", "Computer"], 2, "fan"),
-    "payments": ("Payments", "Spring Boot microservices that move money through a double-entry ledger.",
-                 ["Gateway", "Transfers", "Wallets", "Email", "Kafka", "Outbox"], 1, "snake"),
-}
+def figures():
+    c, l = STATS["current"], STATS["longest"]
+    return [
+        ("Contributions", f"{STATS['year']:,}", "in the last year"),
+        ("Stars earned", f"{STATS['stars']:,}", "across public repositories"),
+        ("Longest streak", plural(l["days"]), f"{day(l['start'], True)} to {day(l['end'], True)}" if l["start"] else ""),
+        ("Current streak", plural(c["days"]), f"since {day(c['start'], True)}" if c["start"] else "starts with the next commit"),
+        ("Followers", f"{STATS['followers']:,}", "on GitHub"),
+        ("Public repositories", f"{STATS['repos']:,}", "not counting forks"),
+    ]
 
 
-def head(x, y, d, t):
-    dx, dy = {"r": (1, 0), "l": (-1, 0), "d": (0, 1), "u": (0, -1)}[d]
-    p = [(x - 7*dx - 4*dy, y - 7*dy - 4*dx), (x, y), (x - 7*dx + 4*dy, y - 7*dy + 4*dx)]
-    return f'<path d="M{p[0][0]} {p[0][1]}L{p[1][0]} {p[1][1]}L{p[2][0]} {p[2][1]}Z" fill="{t["wire"]}"/>'
+def stats(t, suffix):
+    title = "Stats: " + ". ".join(f"{a} {b} {c}".strip() for a, b, c in figures()) + "."
+
+    def draw(w, cols, gap, rh, x0, ls, ns, ss):
+        cw, b = (w - gap * (cols - 1)) / cols, ""
+        for i, (label, num, note) in enumerate(figures()):
+            cx, cy = i % cols * (cw + gap), i // cols * (rh + gap)
+            tile, hue = TILES[i][suffix == "dark"]
+            room = cw - 2 * x0
+            fit = lambda f, s, z: min(z, z * room / f.width(s, z))
+            b += f'<rect x="{cx:.1f}" y="{cy}" width="{cw:.1f}" height="{rh}" rx="8" fill="{tile}"/>'
+            b += MED.text(label, cx + x0, cy + rh * .28, fit(MED, label, ls), t["ink"])
+            b += SEMI.text(num, cx + x0, cy + rh * .61, fit(SEMI, num, ns), hue)
+            b += REG.text(note, cx + x0, cy + rh * .82, fit(REG, note, ss), t["ink"])
+        rows = len(figures()) // cols
+        return b, rows * rh + (rows - 1) * gap
+
+    b, h = draw(900, 3, 14, 140, 26, 18, 43, 16)
+    save(f"stats-{suffix}", 900, h, b, title)
+    b, h = draw(400, 2, 9, 122, 17, 15.5, 32, 14)
+    save(f"stats-mobile-{suffix}", 400, h, b, title)
+    readme = ROOT / "README.md"
+    readme.write_text(re.sub(r'alt="Stats: [^"]*"', lambda _: f'alt="{escape(title)}"', readme.read_text()))
 
 
-def schematic(cells, hot, kind, t, x0, y0, cw, ch, gx, gy, size):
-    X = [x0 + i * (cw + gx) for i in range(3)]
-    Y = [y0, y0 + ch + gy]
-    mid = [v + cw / 2 for v in X]
-    top, bot = Y[0] + ch / 2, Y[1] + ch / 2
-    w, h = [], ""
-    for i in (0, 1):
-        w.append(f"M{X[i]+cw} {top}H{X[i+1]-1}"); h += head(X[i+1], top, "r", t)
-    if kind == "fan":
-        m = Y[0] + ch + gy / 2
-        w.append(f"M{mid[2]} {Y[0]+ch}V{Y[1]-1}M{mid[2]} {m}H{mid[0]}V{Y[1]-1}M{mid[1]} {m}V{Y[1]-1}")
-        h += "".join(head(v, Y[1], "d", t) for v in mid)
-    else:
-        w.append(f"M{mid[2]} {Y[0]+ch}V{Y[1]-1}"); h += head(mid[2], Y[1], "d", t)
-        if kind == "loop":
-            w.append(f"M{X[2]} {bot}H{X[0]+cw+1}M{mid[0]} {Y[1]}V{Y[0]+ch+1}")
-            h += head(X[0] + cw, bot, "l", t) + head(mid[0], Y[0] + ch, "u", t)
+def activity(t, suffix):
+    weeks = STATS["weeks"]
+    top = max(n for _, n in weeks) or 1
+    peak = max(range(len(weeks)), key=lambda i: weeks[i][1])
+
+    def draw(w, h, x0, base, tall, ts, ls, every):
+        b = frame(w, h, t) + SEMI.text("Contributions by week", x0, x0 + ts * .5, ts, t["ink"])
+        step = (w - 2 * x0) / len(weeks)
+        seen, count = None, 0
+        for i, (d, n) in enumerate(weeks):
+            x, bh = x0 + i * step, max(2, n / top * tall)
+            b += f'<rect x="{x:.1f}" y="{base-bh:.1f}" width="{step*.72:.1f}" height="{bh:.1f}" rx="1.5" fill="{blend(YEAR[suffix], i/(len(weeks)-1))}"/>'
+            m = d[5:7]
+            if m != seen:
+                if seen and i < len(weeks) - 2:
+                    if count % every == 0:
+                        b += REG.text(MONTHS[int(m)-1], x, base + ls * 1.7, ls, t["soft"])
+                    count += 1
+                seen = m
+        s = f"Busiest week: {weeks[peak][1]:,}, from {day(weeks[peak][0])}"
+        if w > 500:
+            b += REG.text(s, w - x0 - REG.width(s, ls), x0 + ts * .5, ls, t["soft"])
         else:
-            w.append(f"M{X[2]} {bot}H{X[1]+cw+1}M{X[1]} {bot}H{X[0]+cw+1}")
-            h += head(X[1] + cw, bot, "l", t) + head(X[0] + cw, bot, "l", t)
-    b = f'<path d="{"".join(w)}" fill="none" stroke="{t["wire"]}" stroke-width="1.5"/>{h}'
-    for i, c in enumerate(cells):
-        if c:
-            on = i == hot
-            x, y = X[i % 3], Y[i // 3]
-            b += f'<rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="4" fill="{t["accent"] if on else t["fill"]}" stroke="{t["accent"] if on else t["line"]}" stroke-width="1.5"/>'
-            b += MED.text(c, x + cw / 2, y + ch / 2 + size * .35, size, t["on"] if on else t["ink"], "middle")
-    return b
+            b += REG.text(s, x0, x0 + ts * .5 + ls * 1.7, ls, t["soft"])
+        return b
+
+    title = "Bar chart of contributions per week over the last year"
+    save(f"activity-{suffix}", 900, 250, draw(900, 250, 32, 200, 120, 23, 16, 1), title)
+    save(f"activity-mobile-{suffix}", 400, 236, draw(400, 236, 22, 192, 96, 19, 14, 2), title)
 
 
-def systems(t, suffix):
-    for name, (title, desc, cells, hot, kind) in SYSTEMS.items():
-        alt = f"{title}. {desc}"
-        b = frame(900, 204, t) + SEMI.text(title, 32, 66, 33, t["ink"], track=-.5)
-        b += para(desc, 32, 102, 19.5, 320, 28, t["soft"])[0]
-        b += schematic(cells, hot, kind, t, 402, 36, 134, 48, 32, 36, 17.5)
-        save(f"{name}-{suffix}", 900, 204, b, alt)
-        body, y = para(desc, 24, 82, 17, 350, 24, t["soft"])
-        b = SEMI.text(title, 24, 50, 28, t["ink"], track=-.4) + body
-        b += schematic(cells, hot, kind, t, 24, y + 4, 103, 42, 21.5, 32, 15)
-        h = round(y + 4 + 42 * 2 + 32 + 24)
-        save(f"{name}-mobile-{suffix}", 400, h, frame(400, h, t) + b, alt)
+def languages(t, suffix):
+    total = sum(n for _, n in STATS["languages"])
+    top = STATS["languages"][:5]
+    rows = top + ([["Other", total - sum(n for _, n in top)]] if len(STATS["languages"]) > 5 else [])
+
+    def draw(w, x0, ts, ls, lx, rh, bar):
+        h = round(x0 + ts + 26 + len(rows) * rh + x0 - 30)
+        b = frame(w, h, t) + SEMI.text("Languages", x0, x0 + ts * .5, ts, t["ink"])
+        s = "by main language of each repository"
+        if w > 500:
+            b += REG.text(s, w - x0 - REG.width(s, ls - 1), x0 + ts * .5, ls - 1, t["soft"])
+        big = max(n for _, n in rows)
+        room = w - x0 - lx - 56
+        for i, (name, n) in enumerate(rows):
+            y = x0 + ts + 26 + i * rh
+            b += MED.text(name, x0, y, ls, t["ink"])
+            bw = max(3, n / big * room)
+            b += f'<rect x="{lx}" y="{y-ls*.36-bar/2:.1f}" width="{bw:.1f}" height="{bar}" rx="2" fill="{LANG.get(name, "#8b949e")}"/>'
+            b += REG.text(f"{n/total:.0%}", lx + bw + 10, y, ls, t["soft"])
+        return b, h
+
+    b, h = draw(900, 32, 23, 17.5, 170, 33, 12)
+    save(f"languages-{suffix}", 900, h, b, "Languages by share of public repositories")
+    b, h = draw(400, 22, 19, 16, 118, 30, 11)
+    save(f"languages-mobile-{suffix}", 400, h, b, "Languages by share of public repositories")
+
+
+def stack(t, suffix):
+    title = "Tech stack. " + ". ".join(f"{g}: {', '.join(i)}" for g, i in STACK) + "."
+
+    def item(name, x, y, size, ic):
+        p, hue = ICONS[ICON_NAMES.get(name, name)]
+        hue = BRAND.get(name, hue)
+        cy = y - size * .36
+        if name in ("TypeScript", "JavaScript"):  # these marks are already a square with the letters cut out
+            back, face, side, pad = on(hue), hue, ic, 1
+        else:
+            back, face, side, pad = hue, on(hue), ic * .6, 0
+        cid = f"c{name[0]}{round(x)}-{round(y)}"
+        edge = f' stroke="{t["line"]}" stroke-width="1.5"' if sum(rgb(back)) < 160 and suffix == "dark" else ""
+        off = (ic - side) / 2
+        return (f'<clipPath id="{cid}"><rect x="{x:.1f}" y="{cy-ic/2:.1f}" width="{ic}" height="{ic}" rx="{ic*.22:.1f}"/></clipPath>'
+                f'<rect x="{x+pad:.1f}" y="{cy-ic/2+pad:.1f}" width="{ic-2*pad}" height="{ic-2*pad}" rx="{ic*.22:.1f}" fill="{back}"{edge}/>'
+                f'<g clip-path="url(#{cid})"><path d="{p}" fill="{face}" transform="translate({x+off:.1f} {cy-side/2:.1f}) scale({side/24:.3f})"/></g>'
+                + MED.text(name, x + ic + 9, y, size, t["ink"])), ic + 9 + MED.width(name, size)
+
+    b, y = SEMI.text("Tech stack", 32, 44, 23, t["ink"]), 92
+    for i, (group, items) in enumerate(STACK):
+        if i:
+            b += f'<path d="M32 {y-32}H868" stroke="{t["line"]}" stroke-width="1.5"/>'
+        b += REG.text(group, 32, y, 17.5, t["soft"])
+        x = 170
+        for name in items:
+            d, w = item(name, x, y, 17.5, 30)
+            b += d
+            x += w + 24
+        y += 52
+    save(f"stack-{suffix}", 900, y - 24, frame(900, y - 24, t) + b, title)
+    b, y = SEMI.text("Tech stack", 22, 41, 19, t["ink"]), 78
+    for i, (group, items) in enumerate(STACK):
+        if i:
+            b += f'<path d="M22 {y-24}H378" stroke="{t["line"]}" stroke-width="1.5"/>'
+        b += REG.text(group, 22, y, 14.5, t["soft"])
+        x, y = 22, y + 33
+        for name in items:
+            d, w = item(name, x, y, 15.5, 26)
+            if x + w > 380:
+                x, y = 22, y + 36
+                d, w = item(name, x, y, 15.5, 26)
+            b += d
+            x += w + 18
+        y += 48
+    save(f"stack-mobile-{suffix}", 400, y - 20, frame(400, y - 20, t) + b, title)
 
 
 if __name__ == "__main__":
     (ROOT / "assets").mkdir(exist_ok=True)
     for suffix, theme in THEMES.items():
-        header(theme, suffix)
-        systems(theme, suffix)
+        for build in (header, stats, activity, languages, stack):
+            build(theme, suffix)

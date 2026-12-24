@@ -1,0 +1,26 @@
+name: Refresh profile stats
+on:
+  schedule:
+    - cron: "37 18 * * *" # shortly after midnight in India
+  workflow_dispatch:
+  push:
+    paths: ["scripts/**", ".github/workflows/stats.yml"]
+permissions:
+  contents: write
+concurrency: stats-${{ github.ref }}
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install fonttools==4.60.1
+      - run: python scripts/fetch_stats.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: python scripts/build_assets.py
+      - name: Commit if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets README.md scripts/stats.json
+          git diff --cached --quiet || (git commit -m "chore: refresh stats" && git push)
