@@ -26,7 +26,7 @@
   75,
   5,
   4,
-  46,
+  43,
   80,
   99,
   37
@@ -42,7 +42,7 @@
   ],
   [
    "JavaScript",
-   134
+   131
   ],
   [
    "Python",
@@ -116,17 +116,17 @@
   ]
  ],
  "current": {
-  "days": 3,
-  "start": "2026-12-23"
+  "days": 0,
+  "start": null
  },
  "longest": {
   "days": 36,
   "start": "2025-12-31",
   "end": "2026-02-04"
  },
- "stars": 1514,
+ "stars": 1515,
  "repos": 282,
- "followers": 1349,
+ "followers": 1351,
  "year": 2775,
  "weeks": [
   [
