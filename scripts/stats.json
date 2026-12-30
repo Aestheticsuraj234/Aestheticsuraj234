@@ -116,17 +116,17 @@
   ]
  ],
  "current": {
-  "days": 7,
-  "start": "2026-12-23"
+  "days": 0,
+  "start": null
  },
  "longest": {
   "days": 36,
   "start": "2025-12-31",
   "end": "2026-02-04"
  },
- "stars": 1531,
+ "stars": 1533,
  "repos": 282,
- "followers": 1361,
+ "followers": 1360,
  "year": 2846,
  "weeks": [
   [
